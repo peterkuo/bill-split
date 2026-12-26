@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="bill-split — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f4f2ee">
+  <meta name="description" content="Bill Split — fast offline bill splitter for dining, delivery, and group hangouts with itemized splits, minimal transfers, and private goodwill adjustments.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="bill-split">
-  <meta property="og:description" content="bill-split — a simple offline counter for phones, tablets and desktops.">
-  <title>bill-split</title>
+  <meta property="og:title" content="Bill Split">
+  <meta property="og:description" content="Split dinner, delivery, or karaoke bills in seconds — itemized or multi-payer, with thermal receipt PNG export and face-saving goodwill adjustments.">
+  <title>Bill Split</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -24,25 +24,304 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">bill-split</strong>
-      <small id="version" dir="ltr"></small>
-      <select id="language" aria-label="Language"></select>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <div id="fatalBar" class="fatal-bar" role="alert" hidden>
+    <span id="fatalMsg"></span>
+    <button id="fatalReset" type="button" data-i18n="fatalReset">Reset &amp; Reload</button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <h1 class="app-title" data-i18n="appTitle">Bill Split</h1>
+        <span class="meta-text" dir="ltr"><span id="version">v001 · Beta</span> <span class="author-by">by TaiOne</span></span>
+      </div>
+      <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5"/>
+          <path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 3.9"/>
+          <circle cx="12" cy="17.3" r=".6" fill="currentColor"/>
+        </svg>
+      </button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div class="workspace">
+      <section class="editor-col" aria-label="Bill editor">
+        <!-- Mode Switcher -->
+        <div class="seg-control" role="tablist" aria-label="Split mode">
+          <button id="modeItemized" class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-i18n="modeItemized">Itemized Split</button>
+          <button id="modeMulti" class="seg-btn" type="button" role="tab" aria-selected="false" data-i18n="modeMulti">Multi-Payer</button>
+        </div>
+
+        <!-- Bill Title & Quick Sample -->
+        <div class="card compact-card">
+          <div class="title-row">
+            <input id="billTitle" class="text-input title-input" type="text" maxlength="40" autocomplete="off" placeholder="Dinner title (optional)" data-i18n-ph="titlePlaceholder">
+            <button id="loadDemo" class="ghost-btn" type="button" data-i18n="loadDemo">Sample</button>
+          </div>
+          <div class="members-head">
+            <span class="label-sm" data-i18n="membersLabel">Members</span>
+            <span class="hint-sm" id="payerHint" data-i18n="payerHint">Tap ★ to set main payer</span>
+          </div>
+          <div id="memberList" class="member-chips"></div>
+          <form id="addMemberForm" class="inline-add" novalidate>
+            <input id="newMemberName" class="text-input" type="text" maxlength="16" autocomplete="off" placeholder="Add member…" data-i18n-ph="addMemberPh">
+            <button class="soft-btn" type="submit" data-i18n="addMemberBtn">+ Add</button>
+          </form>
+        </div>
+
+        <!-- Mode 1: Itemized List -->
+        <section id="itemizedPanel" class="card paper-card" aria-label="Itemized order">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="itemsTitle">Order Sheet</h2>
+            <span class="meta-pill" id="itemCountPill" dir="ltr">0</span>
+          </div>
+          <div id="itemList" class="entry-list"></div>
+          <form id="addItemForm" class="add-item-grid" novalidate>
+            <input id="itemNameInput" class="text-input" type="text" maxlength="32" autocomplete="off" placeholder="Item (optional)" data-i18n-ph="itemNamePh">
+            <input id="itemPriceInput" class="text-input num-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Price" data-i18n-ph="pricePh">
+            <button class="soft-btn accent-outline" type="submit" data-i18n="addItemBtn">Add</button>
+          </form>
+        </section>
+
+        <!-- Mode 2: Multi-Payer List -->
+        <section id="multiPanel" class="card paper-card" aria-label="Multi-payer expenses" hidden>
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="multiTitle">Shared Payments</h2>
+            <span class="meta-pill" id="paymentCountPill" dir="ltr">0</span>
+          </div>
+          <div id="paymentList" class="entry-list"></div>
+          <form id="addPaymentForm" class="add-payment-grid" novalidate>
+            <select id="paymentPayerSelect" class="text-input" aria-label="Payer"></select>
+            <input id="paymentDescInput" class="text-input" type="text" maxlength="32" autocomplete="off" placeholder="Note (optional)" data-i18n-ph="paymentDescPh">
+            <input id="paymentAmountInput" class="text-input num-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" data-i18n-ph="pricePh">
+            <button class="soft-btn accent-outline" type="submit" data-i18n="addItemBtn">Add</button>
+          </form>
+        </section>
+
+        <!-- Fees, Discount & Rounding -->
+        <section class="card" aria-label="Extras and rounding">
+          <div class="card-head">
+            <h2 class="card-title" data-i18n="extrasTitle">Fees &amp; Rounding</h2>
+          </div>
+
+          <div id="serviceRow" class="rule-row">
+            <span class="rule-label" data-i18n="serviceLabel">Service</span>
+            <div class="pill-group">
+              <button id="svc0" class="pill-btn is-active" type="button" data-svc="0">0%</button>
+              <button id="svc10" class="pill-btn" type="button" data-svc="10">10%</button>
+              <input id="svcCustom" class="pill-input num-input" type="number" inputmode="decimal" min="0" max="100" step="1" aria-label="Custom service %" placeholder="%">
+              <button id="svcOrderBtn" class="pill-btn" type="button" data-i18n="svcPreDiscount">Pre-disc</button>
+            </div>
+          </div>
+
+          <div id="serviceTreatRow" class="rule-row" hidden>
+            <span class="rule-label" data-i18n="svcTreatLabel">Service treater</span>
+            <select id="svcTreaterSelect" class="text-input compact-select" aria-label="Service fee treater"></select>
+          </div>
+
+          <div class="rule-row">
+            <span class="rule-label" data-i18n="adjustLabel">Fee / Disc</span>
+            <div class="pill-group">
+              <button id="adjSignBtn" class="pill-btn" type="button" data-i18n="adjDiscount">Disc −</button>
+              <input id="adjAmountInput" class="pill-input num-input wide-num" type="number" inputmode="decimal" min="0" step="any" aria-label="Discount or fee amount" placeholder="0">
+              <button id="adjSplitBtn" class="pill-btn" type="button" data-i18n="splitProportional">Proportional</button>
+            </div>
+          </div>
+
+          <div class="rule-row">
+            <span class="rule-label" data-i18n="roundLabel">Rounding</span>
+            <div class="pill-group">
+              <button id="round1" class="pill-btn is-active" type="button" data-round="1" data-i18n="round1">$1</button>
+              <button id="round5" class="pill-btn" type="button" data-round="5" data-i18n="round5">Up $5</button>
+              <button id="round10" class="pill-btn" type="button" data-round="10" data-i18n="round10">Up $10</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Goodwill Adjustment (Collapsible, 80/20 default collapsed) -->
+        <section class="card goodwill-card" aria-label="Goodwill adjustments">
+          <button id="goodwillToggle" class="collapse-head" type="button" aria-expanded="false" aria-controls="goodwillBody">
+            <span class="collapse-title-wrap">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20.5s-7-4.5-9-8.6C1.4 8.7 3.4 5 7 5c2 0 3.6 1.1 5 2.7C13.4 6.1 15 5 17 5c3.6 0 5.6 3.7 4 6.9-2 4.1-9 8.6-9 8.6Z"/>
+              </svg>
+              <span data-i18n="goodwillTitle">Goodwill Adjustment</span>
+              <span class="sub-tag" data-i18n="goodwillSub">Treat · Soften</span>
+            </span>
+            <span class="collapse-right">
+              <span id="goodwillBadge" class="meta-pill" hidden>0</span>
+              <svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </span>
+          </button>
+
+          <div id="goodwillBody" class="goodwill-body" hidden>
+            <div class="pass-cta-box">
+              <p class="hint-sm" data-i18n="goodwillIntro">Let friends quietly treat the table or soften their share without awkwardness.</p>
+              <button id="startPassPlay" class="soft-btn accent-outline full-btn" type="button" data-i18n="startPassPlay">Pass Phone Privately (Table Mode)</button>
+            </div>
+
+            <div class="rule-row">
+              <span class="rule-label" data-i18n="shortfallLabel">If pool short</span>
+              <div class="pill-group">
+                <button id="shortfallRevert" class="pill-btn is-active" type="button" data-i18n="shortfallRevert">Keep original</button>
+                <button id="shortfallPartial" class="pill-btn" type="button" data-i18n="shortfallPartial">Partial match</button>
+              </div>
+            </div>
+
+            <div class="rule-row">
+              <span class="rule-label" data-i18n="capLabel">Soften cap</span>
+              <div class="pill-group">
+                <button id="cap30" class="pill-btn is-active" type="button">30%</button>
+                <button id="cap50" class="pill-btn" type="button">50%</button>
+                <button id="capNone" class="pill-btn" type="button" data-i18n="capNone">No cap</button>
+              </div>
+            </div>
+
+            <form id="hostAdjustForm" class="host-adjust-form" novalidate>
+              <div class="label-sm" data-i18n="hostRecordTitle">Host Quick Record</div>
+              <div class="host-grid">
+                <select id="gwMemberSelect" class="text-input" aria-label="Member"></select>
+                <select id="gwTypeSelect" class="text-input" aria-label="Adjustment type">
+                  <option value="treat" data-i18n="gwTypeTreat">Treat table (+)</option>
+                  <option value="soften" data-i18n="gwTypeSoften">Budget soften (−)</option>
+                  <option value="pool" data-i18n="gwTypePool">Backup pool (+max)</option>
+                </select>
+                <input id="gwAmountInput" class="text-input num-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" data-i18n-ph="pricePh">
+                <button class="soft-btn" type="submit" data-i18n="addItemBtn">Add</button>
+              </div>
+              <div class="check-row">
+                <label class="check-label">
+                  <input id="gwAnonCheck" type="checkbox" checked>
+                  <span data-i18n="gwAnonLabel">Anonymous</span>
+                </label>
+                <label id="gwCoFundWrap" class="check-label" hidden>
+                  <input id="gwCoFundCheck" type="checkbox">
+                  <span data-i18n="gwCoFundLabel">Need ≥2 backers</span>
+                </label>
+              </div>
+            </form>
+
+            <div id="goodwillList" class="gw-list"></div>
+          </div>
+        </section>
+
+        <!-- Low-key destructive clear (R099: away from primary thumb bar, 4s Undo) -->
+        <div class="danger-zone">
+          <button id="clearBillBtn" class="danger-link" type="button" data-i18n="clearBillBtn">Clear bill</button>
+        </div>
+      </section>
+
+      <!-- Right / Bottom Thermal Receipt Preview -->
+      <aside class="receipt-col" aria-label="Settlement receipt">
+        <div class="receipt-paper">
+          <div class="receipt-edge receipt-edge-top" aria-hidden="true"></div>
+          <div class="receipt-inner">
+            <div class="receipt-head">
+              <div id="receiptTitle" class="receipt-title">Bill Split</div>
+              <div id="receiptMeta" class="receipt-meta" dir="ltr"></div>
+            </div>
+
+            <div id="receiptViewTabs" class="mini-tabs" hidden>
+              <button id="viewPublicBtn" class="mini-tab is-active" type="button" data-i18n="viewPublic">Public Receipt</button>
+              <button id="viewHostBtn" class="mini-tab" type="button" data-i18n="viewHost">Host Check-off</button>
+            </div>
+
+            <div id="receiptLines" class="receipt-lines"></div>
+            <div class="dashed-rule" aria-hidden="true"></div>
+
+            <div id="receiptTotals" class="receipt-totals"></div>
+            <div id="balanceStamp" class="balance-stamp" hidden></div>
+
+            <div class="dashed-rule" aria-hidden="true"></div>
+            <div id="settlementArea" class="settlement-area"></div>
+
+            <div id="cashEnvelopeRow" class="envelope-row" hidden>
+              <label class="check-label">
+                <input id="cashEnvelopeCheck" type="checkbox">
+                <span data-i18n="cashEnvelopeLabel">Cash blind-envelope note (verify total only)</span>
+              </label>
+            </div>
+
+            <div id="payNoteToggleRow" class="envelope-row" hidden>
+              <label class="check-label">
+                <input id="includePayNoteCheck" type="checkbox" checked>
+                <span data-i18n="includePayNoteLabel">Include local payment note</span>
+              </label>
+            </div>
+          </div>
+          <div class="receipt-edge receipt-edge-bottom" aria-hidden="true"></div>
+        </div>
+
+        <div class="desktop-actions">
+          <button id="exportPngDesktop" class="soft-btn" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m0 0-4-4m4 4 4-4"/>
+              <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+            </svg>
+            <span data-i18n="savePng">Save Receipt PNG</span>
+          </button>
+          <button id="copyTextDesktop" class="primary-btn" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            <span data-i18n="copySummary">Copy Summary</span>
+          </button>
+        </div>
+      </aside>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
+
+  <!-- Mobile Sticky Thumb Action Bar -->
+  <div class="mobile-bar" role="region" aria-label="Quick actions">
+    <div class="mobile-total">
+      <strong id="mobileTotalAmt" dir="ltr">$0</strong>
+      <small id="mobileTotalSub"></small>
+    </div>
+    <button id="exportPngMobile" class="soft-btn" type="button" data-i18n="savePngShort">Receipt PNG</button>
+    <button id="copyTextMobile" class="primary-btn" type="button" data-i18n="copySummaryShort">Copy</button>
+  </div>
+
+  <!-- Help & Preferences Dialog (kept first for kit dialog conventions) -->
+  <dialog id="helpDialog" class="modal-sheet" aria-labelledby="guide">
+    <form method="dialog" class="modal-head">
       <h2 id="guide" data-text="help">Help</h2>
-      <button id="close" aria-label="Close">×</button>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
+
+    <div class="pref-block">
+      <label class="pref-row" for="language">
+        <span data-text="language">Language</span>
+        <select id="language" aria-label="Language"></select>
+      </label>
+      <label class="pref-row" for="currencySelect">
+        <span data-i18n="currencyLabel">Currency</span>
+        <select id="currencySelect" aria-label="Currency">
+          <option value="$">$</option>
+          <option value="NT$">NT$</option>
+          <option value="¥">¥</option>
+          <option value="₩">₩</option>
+          <option value="€">€</option>
+          <option value="£">£</option>
+        </select>
+      </label>
+      <label class="pref-col" for="paymentNoteInput">
+        <span data-i18n="payNoteLabel">Local payment note (Bank / LINE Pay)</span>
+        <textarea id="paymentNoteInput" class="text-input note-area" rows="2" maxlength="160" placeholder="e.g. Bank 812 / 2001-xxxx · LINE Pay" data-i18n-ph="payNotePh"></textarea>
+        <small class="hint-sm" data-i18n="payNotePrivacy">Stored only on this device. Never sent in URLs or analytics.</small>
+      </label>
+    </div>
+
+    <div class="guide-block">
+      <h3 data-i18n="guideHowTitle">Quick Guide</h3>
+      <p data-i18n="guideStep1"></p>
+      <p data-i18n="guideStep2"></p>
+      <p data-i18n="guideStep3"></p>
+      <p data-i18n="guidePrivacyNote"></p>
+    </div>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -63,6 +342,9 @@
     <p data-text="installApple"></p>
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
+    <p class="more-apps-wrap">
+      <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-i18n="moreApps">More apps by TaiOne ↗</a>
+    </p>
     <!-- /web:install -->
     <footer>
       <p data-text="author"></p>
@@ -72,6 +354,96 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <!-- Pass & Play Private Table Modal -->
+  <dialog id="passDialog" class="modal-sheet" aria-labelledby="passTitle">
+    <div class="modal-head">
+      <h2 id="passTitle" data-i18n="passModalTitle">Private Table Check-in</h2>
+      <button id="passCloseBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <div id="passCover" class="pass-stage">
+      <div id="passProgress" class="meta-pill" dir="ltr">1 / 3</div>
+      <p class="pass-prompt" id="passHandTo"></p>
+      <p class="hint-sm" data-i18n="passCoverHint">Make sure nobody is peeking, then tap below.</p>
+      <button id="passRevealBtn" class="primary-btn full-btn" type="button"></button>
+      <button id="passSkipBtn" class="ghost-btn" type="button" data-i18n="passSkip">Skip this person</button>
+    </div>
+    <div id="passFormStage" class="pass-stage" hidden>
+      <div class="pass-person-bar">
+        <strong id="passCurrentName"></strong>
+        <span id="passCurrentBase" class="num-badge" dir="ltr"></span>
+      </div>
+      <div id="passChoiceGrid" class="choice-grid">
+        <button id="choiceOrig" class="choice-btn is-active" type="button" data-choice="none" data-i18n="choiceOrig">Original share</button>
+        <button id="choiceSoft10" class="choice-btn" type="button" data-choice="soft10" data-i18n="choiceSoft10">Soften −10%</button>
+        <button id="choiceSoft20" class="choice-btn" type="button" data-choice="soft20" data-i18n="choiceSoft20">Soften −20%</button>
+        <button id="choiceSoft30" class="choice-btn" type="button" data-choice="soft30" data-i18n="choiceSoft30">Soften −30%</button>
+        <button id="choicePool100" class="choice-btn" type="button" data-choice="pool100" data-i18n="choicePool100">Backup +100</button>
+        <button id="choicePool200" class="choice-btn" type="button" data-choice="pool200" data-i18n="choicePool200">Backup +200</button>
+        <button id="choiceTreat" class="choice-btn" type="button" data-choice="treat" data-i18n="choiceTreat">Treat table…</button>
+        <button id="choiceCustom" class="choice-btn" type="button" data-choice="custom" data-i18n="choiceCustom">Custom…</button>
+      </div>
+      <div id="passCustomBox" class="pass-custom-box" hidden>
+        <select id="passCustomKind" class="text-input" aria-label="Custom type">
+          <option value="soften" data-i18n="gwTypeSoften">Budget soften (−)</option>
+          <option value="pool" data-i18n="gwTypePool">Backup pool (+max)</option>
+          <option value="treat" data-i18n="gwTypeTreat">Treat table (+)</option>
+        </select>
+        <input id="passCustomAmt" class="text-input num-input" type="number" inputmode="decimal" min="0" step="any" placeholder="Amount" data-i18n-ph="pricePh">
+      </div>
+      <div class="check-row">
+        <label class="check-label">
+          <input id="passAnonCheck" type="checkbox" checked>
+          <span data-i18n="gwAnonLabel">Anonymous</span>
+        </label>
+        <label id="passCoFundWrap" class="check-label" hidden>
+          <input id="passCoFundCheck" type="checkbox">
+          <span data-i18n="gwCoFundLabel">Need ≥2 backers</span>
+        </label>
+      </div>
+      <div class="pin-box">
+        <div class="label-sm" data-i18n="pinOptionalLabel">Optional 2-shape unlock key (for viewing your private slip)</div>
+        <div class="shape-row">
+          <button id="shapeCircle" class="shape-btn" type="button" data-shape="○" aria-label="Circle">○</button>
+          <button id="shapeTriangle" class="shape-btn" type="button" data-shape="△" aria-label="Triangle">△</button>
+          <button id="shapeSquare" class="shape-btn" type="button" data-shape="□" aria-label="Square">□</button>
+          <button id="shapeDiamond" class="shape-btn" type="button" data-shape="◇" aria-label="Diamond">◇</button>
+          <span id="pinPreview" class="pin-preview" dir="ltr">··</span>
+          <button id="pinClearBtn" class="ghost-btn" type="button" data-i18n="pinClear">Clear</button>
+        </div>
+      </div>
+      <p id="passCapNote" class="hint-sm"></p>
+      <button id="passConfirmBtn" class="primary-btn full-btn" type="button" data-i18n="passSealNext">Seal &amp; Hand Over</button>
+    </div>
+  </dialog>
+
+  <!-- Private Personal Slip Modal -->
+  <dialog id="privateSlipDialog" class="modal-sheet" aria-labelledby="slipTitle">
+    <div class="modal-head">
+      <h2 id="slipTitle" data-i18n="privateSlipTitle">Personal Slip</h2>
+      <button id="slipCloseBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <div id="slipLockStage" class="pass-stage" hidden>
+      <p id="slipLockPrompt" class="pass-prompt"></p>
+      <div class="shape-row">
+        <button id="unlockCircle" class="shape-btn" type="button" data-shape="○" aria-label="Circle">○</button>
+        <button id="unlockTriangle" class="shape-btn" type="button" data-shape="△" aria-label="Triangle">△</button>
+        <button id="unlockSquare" class="shape-btn" type="button" data-shape="□" aria-label="Square">□</button>
+        <button id="unlockDiamond" class="shape-btn" type="button" data-shape="◇" aria-label="Diamond">◇</button>
+      </div>
+      <p id="slipLockError" class="hint-sm error-text" hidden></p>
+    </div>
+    <div id="slipContentStage" class="slip-content">
+      <div id="slipBody" class="receipt-lines"></div>
+      <div class="modal-actions">
+        <button id="copyPrivateSlipBtn" class="primary-btn full-btn" type="button" data-i18n="copyPrivateSlip">Copy Personal Slip</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" class="toast-undo" type="button" hidden data-i18n="undo">Undo</button>
+  </div>
 </body>
 </html>

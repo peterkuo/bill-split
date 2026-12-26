@@ -1,8 +1,9 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
+// Preserve any active bill in progress before auto-reloading an installed update.
 function canApplyUpdate() {
-  return count === 0;
+  if (typeof isBillEmpty === 'function') return isBillEmpty();
+  return typeof count !== 'undefined' ? count === 0 : true;
 }
 
 const installedMode = navigator.standalone === true ||
