@@ -27,8 +27,8 @@
 - 2026-12-26 由最新版 `webapp-kit` `tools/new.mjs` 建立，`.webapp-kit` 基準與 `docs/WEBAPP-RULES.md` 皆為最新。
 
 ## 共用 webApps.html 與 GitHub 公開 webApps 目錄各自的登記及驗收狀態
-- **本機測試清單（Local）**：已嘗試透過 `node tools/catalog.mjs --add bill-split "分帳單"` 登記；`--refresh` 因本機 4417 清單服務未啟動回報 `fetch failed`，啟動清單服務後重跑即可。
-- **GitHub 公開目錄（webApps）**：尚未同步（待 `peterkuo/bill-split` 建倉與 Pages 上線後，再執行發布與目錄收錄）。
+- **本機測試清單（Local）**：已登記 `bill-split`；`--refresh` 因本機 4417 清單服務未啟動回報 `fetch failed`，啟動清單服務後重跑即可刷新。
+- **GitHub 公開目錄（webApps）**：已透過 `directory-queue`（`#281`）完成收錄與同步（`status: done`）。
 
 ## 本機預覽、測試、建置及發布指令
 ```powershell
@@ -39,15 +39,9 @@ node tools/preview.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- **本機 Git**：已完成獨立儲存庫初始化與 `v001 · Beta` 實作提交（`main` 分支，clean）。
-- **遠端建倉與 Pages（受阻待續）**：`gh repo create peterkuo/bill-split` 觸發 GitHub `createRepository` 速率限制（`gh-throttle.mjs` 顯示冷卻至 `2026-12-26 16:42 UTC+8`）。待冷卻結束後執行以下指令即可一次完成建倉、推送與 Pages 部署：
-  ```powershell
-  Set-Location C:\projects\webApp\bill-split
-  gh repo create peterkuo/bill-split --public --source=. --remote=origin --push --description "Fast offline bill splitter for dining, delivery, and group hangouts with itemized splits, minimal transfers, and private goodwill adjustments." --homepage "https://peterkuo.github.io/bill-split/"
-  gh api -X POST repos/peterkuo/bill-split/pages -f build_type=legacy -f "source[branch]=main" -f "source[path]=/"
-  ```
-- 預計儲存庫：`https://github.com/peterkuo/bill-split`（公開、`main` 分支根目錄）
-- 預計正式網址：`https://peterkuo.github.io/bill-split/`
+- 儲存庫：`https://github.com/peterkuo/bill-split`（公開、`main` 分支根目錄）
+- 正式網址：`https://peterkuo.github.io/bill-split/`
+- 線上驗證：Pages `status: built`，首頁 HTTP `200`，`version.js` 回傳 `const RELEASE = 'v001';`（`v001 · Beta`）。
 
 ## 如何查核線上版本與本機待發布內容
 - `git rev-parse HEAD` 比對 `git ls-remote origin refs/heads/main`，並核對 `https://peterkuo.github.io/bill-split/version.js`。

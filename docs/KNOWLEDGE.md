@@ -29,4 +29,4 @@
 
 ## 📥 近期收件區
 
-- `2026-12-26`：完成 `v001 · Beta` 實作與本機 `main` 提交（`19/19 verify.mjs`、`0 錯 stability-lint`、`5/5 stability-smoke`）；`gh repo create` 遇 GitHub `createRepository` 速率冷卻（至 `16:42 UTC+8`），已於 `docs/HANDOFF.md` 留妥一鍵補推與 Pages 啟用指令。
+- `2026-12-26`：完成 `v001 · Beta` 實作（`19/19 verify.mjs`、`0 錯 stability-lint`、`5/5 stability-smoke`），已由 GH 發布員完成 `peterkuo/bill-split` 建倉推送與 GitHub Pages 部署（`https://peterkuo.github.io/bill-split/`，HTTP 200，`version.js = v001`），且 `webApps` 公開目錄佇列 `#281` 狀態為 `done`。
