@@ -51,10 +51,17 @@ node tools/preview.mjs
 - Google Search Console 尚未單獨驗證。
 
 ## 已測項目與結果、實機待測項目
-- 已測：`node --test tools/verify.mjs`（19/19 PASS）、`node ../webapp-kit/tools/stability-lint.mjs bill-split`（0 errors, 0 warnings）、`node ../webapp-kit/tools/stability-smoke.mjs bill-split`（5/5 gates PASS）。
+- 已測（`v002 · Beta`）：`node --test tools/verify.mjs`（19/19 PASS）、`node ../webapp-kit/tools/stability-lint.mjs bill-split --strict`（0 errors, 0 warns）、`node ../webapp-kit/tools/stability-smoke.mjs bill-split`（8/8 gates PASS；3 項低風險 `SCROLL_UNDER_DOCK` WARN 為捲動前停於 390×844 底列後方的輸入控制項，捲動後全數可達）、CDP 實點與離線單檔驗證（桌面/手機/de/ar RTL 0 溢位、0 小於 44px 按鈕、0 原生彈窗、`#renameDialog`/`#helpDialog`/`#shareToolBtn`/`#moreApps` 與 `file://offline.html` 通過、0 `console.error`/`pageerror`）。
 - 實機待測：iPhone Safari／主畫面頂端安全區、螢幕鍵盤彈出捲動、Android Chrome 安裝與 Web Share PNG 匯出。
 
 ## 已知限制與下一步
+- **版本**：`v002 · Beta`（`version.js` 為 `v002`，頁首顯示 `v002 · Beta`；已封存 `v001` 至 `history/v001.html`）。
+- **2026-12-27 Wave 1 金絲雀 P0 修繕（`v002 · Beta`）**：
+  1. 移除 `app.js` 原生 `prompt()`（R143），改為 `#renameDialog`（維持 `#helpDialog` 為 DOM 第一個 `<dialog>`，R111）。
+  2. 補齊 `#toast:not(:popover-open):not(.show) { display: none; }` 並改錨定頂部安全區（R137/R154）。
+  3. 放大手機互動觸控區至 ≥ 44×44px（`.chip-star`/`.chip-name`/`.chip-del`/`.entry-del`/`.sharer-pill`/`.treat-tag-btn`/`.pill-btn`/`.pill-input`/`.mini-tab`/`.masked-amt`/`.slip-member-btn`/`.toast-undo`），加大 `body` `padding-bottom` 與 `html` `scroll-padding-bottom` 至 `108px + safe-area-inset-bottom` 確保 `#round1`/`#round5`/`#round10` 與清除鍵皆可完整捲出固定底列上方。
+  4. 消除空狀態收據重複「餐點小計 $0」（`#receiptLines` 改顯示「尚未新增項目」／`No items yet`）。
+  5. 補齊 R053 工具分享鍵 `#shareToolBtn` 於 `#helpDialog` 頂端，並將 `#moreApps` 移至 `#helpDialog footer`（連同 `offline.html` 與 `history/` 精確白名單保留，R110）。
 - 轉正（移除 `Beta`）前需補齊全 18 語系業務文案翻譯，並通過 5 角色黑盒假人驗貨（Persona QA）與實機測試。
 
 ## GitHub 發布紀錄（GH 發布員）

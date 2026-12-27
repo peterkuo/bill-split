@@ -29,4 +29,5 @@
 
 ## 📥 近期收件區
 
+- `2026-12-27`：Wave 1 金絲雀 P0 修繕升版 `v002 · Beta`（並封存 `history/v001.html`）：移除 `prompt()` 改 `#renameDialog`（R143/R111）、補 `#toast:not(:popover-open):not(.show)` 並頂置（R154/R137）、全觸控區 ≥ 44×44px、加 `padding-bottom`/`scroll-padding-bottom: 108px`、修空收據重複「餐點小計」、補 `#helpDialog` `#shareToolBtn`（R053）並將 `#moreApps` 納入離線與封存精確白名單（R110）。
 - `2026-12-26`：完成 `v001 · Beta` 實作（`19/19 verify.mjs`、`0 錯 stability-lint`、`5/5 stability-smoke`），已由 GH 發布員完成 `peterkuo/bill-split` 建倉推送與 GitHub Pages 部署（`https://peterkuo.github.io/bill-split/`，HTTP 200，`version.js = v001`），且 `webApps` 公開目錄佇列 `#281` 狀態為 `done`。

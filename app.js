@@ -115,6 +115,12 @@
       guideStep3: 'Fairness & Face-Saving: unused backup pledges silently vanish; if anonymous adjustments apply, public receipts hide per-person totals while displaying a zero-error balance stamp.',
       guidePrivacyNote: 'Honest privacy note: when transferring to one host, the host still sees incoming bank transfers. Use Cash Blind-Envelope mode if you prefer total anonymity.',
       moreApps: 'More apps by TaiOne ↗',
+      shareToolBtn: 'Share this tool',
+      copiedToolLink: 'Tool link copied.',
+      renameTitle: 'Rename Member',
+      cancelBtn: 'Cancel',
+      saveBtn: 'Save',
+      emptyReceiptLine: 'No items yet',
       undo: 'Undo',
       fatalReset: 'Reset & Reload',
       emptyItems: 'Add dishes or prices below, or tap Sample to preview.',
@@ -265,6 +271,12 @@
       guideStep3: '防冤大頭與護面子：可設 30% 微調上限與「至少 2 人願補才生效」；含匿名項目時公開版自動隱藏逐人實付並印出零誤差平帳章。',
       guidePrivacyNote: '誠實隱私說明：單一主揪收轉帳時，主揪核對銀行入帳仍會看見實匯金額；若想徹底匿名，可改用「現金盲袋結算」只驗總額。',
       moreApps: '查看 TaiOne 的其他應用程式 ↗',
+      shareToolBtn: '分享這個工具',
+      copiedToolLink: '已複製工具連結。',
+      renameTitle: '修改成員名稱',
+      cancelBtn: '取消',
+      saveBtn: '儲存',
+      emptyReceiptLine: '尚未新增項目',
       undo: '復原',
       fatalReset: '重設並重載',
       emptyItems: '在下方輸入品項金額，或點上方「載入範例」立即體驗。',
@@ -833,14 +845,7 @@
       nameBtn.type = 'button';
       nameBtn.className = 'chip-name';
       nameBtn.textContent = m.name;
-      nameBtn.onclick = () => {
-        const next = prompt(t.renamePrompt, m.name);
-        if (next && next.trim()) {
-          m.name = next.trim().slice(0, 16);
-          saveState();
-          renderAll();
-        }
-      };
+      nameBtn.onclick = () => openRenameDialog(m);
 
       chip.append(star, nameBtn);
       if (state.members.length > 2) {
@@ -1155,7 +1160,7 @@
       });
     }
     if (!lines.children.length) {
-      lines.append(makeReceiptLine(t.subtotal, fmt(0), 'is-soft'));
+      lines.append(makeReceiptLine(t.emptyReceiptLine, '—', 'is-soft'));
     }
 
     // Totals
@@ -1753,6 +1758,31 @@
     el('slipContentStage').hidden = false;
   }
 
+  // Rename Member Dialog (replaces native prompt(), R143)
+  let renamingMemberId = '';
+  function openRenameDialog(member) {
+    renamingMemberId = member.id;
+    const inp = el('renameInput');
+    inp.value = member.name;
+    el('renameDialog').showModal();
+    setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  }
+
+  // Share tool helper (R053, clean public URL only)
+  async function shareTool() {
+    const t = T();
+    const url = 'https://peterkuo.github.io/bill-split/';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t.appTitle, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyToClipboard(url, t.copiedToolLink);
+  }
+
   // Event Wiring
   function wireEvents() {
     el('fatalReset').onclick = () => {
@@ -1783,6 +1813,20 @@
 
     // Help preferences
     el('help').onclick = () => el('helpDialog').showModal();
+    el('shareToolBtn').onclick = shareTool;
+    el('renameCloseBtn').onclick = () => el('renameDialog').close();
+    el('renameCancelBtn').onclick = () => el('renameDialog').close();
+    el('renameForm').onsubmit = e => {
+      e.preventDefault();
+      const target = state.members.find(x => x.id === renamingMemberId);
+      const next = el('renameInput').value.trim();
+      if (target && next) {
+        target.name = next.slice(0, 16);
+        saveState();
+        renderAll();
+      }
+      el('renameDialog').close();
+    };
     el('currencySelect').value = prefs.currency;
     el('currencySelect').onchange = () => {
       prefs.currency = el('currencySelect').value;

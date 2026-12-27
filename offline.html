@@ -38,12 +38,15 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--bg); }
+html {
+  background: var(--bg);
+  scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
 body {
   margin: 0;
   padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
            max(14px, env(safe-area-inset-right))
-           calc(88px + env(safe-area-inset-bottom, 0px))
+           calc(108px + env(safe-area-inset-bottom, 0px))
            max(14px, env(safe-area-inset-left));
   min-height: 100vh;
   min-height: 100dvh;
@@ -51,6 +54,9 @@ body {
   color: var(--ink);
 }
 @media (min-width: 900px) {
+  html {
+    scroll-padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
   body {
     padding-bottom: max(28px, env(safe-area-inset-bottom));
   }
@@ -340,42 +346,49 @@ button, select, #offline {
 .member-chip {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  padding: 2px 4px 2px 6px;
+  padding: 0;
 }
 .member-chip.is-payer {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
 .chip-star, .chip-name, .chip-del {
-  min-height: 36px;
+  min-height: var(--tap-min);
   border: 0;
   background: transparent;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 0 6px;
   border-radius: 999px;
   font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .chip-star {
   color: var(--soft);
-  min-width: 30px;
+  min-width: var(--tap-min);
+  padding: 0;
 }
 .member-chip.is-payer .chip-star {
   color: var(--accent);
 }
 .chip-name {
   font-weight: 600;
+  min-width: var(--tap-min);
   max-width: 8rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding: 0 8px;
 }
 .chip-del {
   color: var(--soft);
-  min-width: 30px;
+  min-width: var(--tap-min);
+  padding: 0;
 }
 .chip-del:hover { color: var(--danger); }
 
@@ -430,13 +443,16 @@ button, select, #offline {
   white-space: nowrap;
 }
 .entry-del {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--soft);
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .entry-del:hover { color: var(--danger); background: #f8ecea; }
 
@@ -447,14 +463,18 @@ button, select, #offline {
   gap: 6px;
 }
 .sharer-pill {
-  min-height: 34px;
-  padding: 4px 10px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--soft);
   font-size: 0.84rem;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .sharer-pill.is-on {
   border-color: var(--accent);
@@ -463,8 +483,9 @@ button, select, #offline {
   font-weight: 600;
 }
 .treat-tag-btn {
-  min-height: 34px;
-  padding: 4px 9px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border: 1px dashed var(--line-strong);
   border-radius: 999px;
   background: transparent;
@@ -472,6 +493,9 @@ button, select, #offline {
   font-size: 0.8rem;
   cursor: pointer;
   margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .treat-tag-btn.is-treated {
   border-style: solid;
@@ -520,8 +544,9 @@ button, select, #offline {
   justify-content: flex-end;
 }
 .pill-btn {
-  min-height: 38px;
-  padding: 6px 11px;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface);
@@ -539,7 +564,7 @@ button, select, #offline {
 }
 .pill-input {
   width: 64px;
-  min-height: 38px;
+  min-height: var(--tap-min);
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -730,7 +755,7 @@ button, select, #offline {
   border-radius: 8px;
 }
 .mini-tab {
-  min-height: 36px;
+  min-height: var(--tap-min);
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -820,7 +845,7 @@ button, select, #offline {
   accent-color: var(--accent);
 }
 .masked-amt {
-  padding: 4px 10px;
+  padding: 6px 10px;
   border: 1px dashed var(--line-strong);
   border-radius: 6px;
   background: var(--card);
@@ -828,7 +853,7 @@ button, select, #offline {
   font-size: 0.86rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  min-height: 34px;
+  min-height: var(--tap-min);
 }
 
 .private-notice {
@@ -846,8 +871,8 @@ button, select, #offline {
   margin-top: 6px;
 }
 .slip-member-btn {
-  min-height: 40px;
-  padding: 6px 12px;
+  min-height: var(--tap-min);
+  padding: 6px 14px;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: var(--card);
@@ -876,7 +901,7 @@ button, select, #offline {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px max(14px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left));
+  padding: 8px max(14px, env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left));
   background: var(--card);
   border-top: 1px solid var(--line);
   box-shadow: 0 -2px 10px #0001;
@@ -1013,6 +1038,20 @@ dialog::backdrop {
 .modal-actions { margin-top: 14px; }
 
 /* Help & Kit Standard Controls */
+.help-share-btn {
+  margin-bottom: 12px;
+}
+.rename-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rename-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
 .pref-block, .guide-block {
   display: flex;
   flex-direction: column;
@@ -1161,10 +1200,13 @@ pre {
 #pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
 #allVersions { width: 100%; margin-top: 4px; }
 
-/* Top Layer Toast (R098 + R099 Undo) */
+/* Top Layer Toast (R098 + R099 Undo + R137 Top Anchor + R154 Hidden Guard) */
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
 #toast {
   position: fixed;
-  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 76px) 50%;
+  inset: max(14px, env(safe-area-inset-top, 0px)) auto auto 50%;
   transform: translateX(-50%);
   margin: 0;
   padding: 10px 16px;
@@ -1187,8 +1229,8 @@ pre {
   pointer-events: auto;
 }
 .toast-undo {
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: var(--tap-min);
+  padding: 4px 12px;
   border: 1px solid #fff6;
   border-radius: 999px;
   background: transparent;
@@ -1196,9 +1238,6 @@ pre {
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
-}
-@media (min-width: 900px) {
-  #toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1479,6 +1518,8 @@ pre {
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
 
+    <button id="shareToolBtn" class="soft-btn full-btn help-share-btn" type="button" data-i18n="shareToolBtn">Share this tool</button>
+
     <div class="pref-block">
       <label class="pref-row" for="language">
         <span data-text="language">Language</span>
@@ -1514,6 +1555,7 @@ pre {
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-i18n="moreApps">More apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=bill-split&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
 
@@ -1538,6 +1580,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
       </div>
     </footer>
+  </dialog>
+
+  <!-- Rename Member Dialog (replaces native prompt(), R143) -->
+  <dialog id="renameDialog" class="modal-sheet" aria-labelledby="renameTitle">
+    <div class="modal-head">
+      <h2 id="renameTitle" data-i18n="renameTitle">Rename Member</h2>
+      <button id="renameCloseBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="renameForm" class="rename-form" novalidate>
+      <label class="pref-col" for="renameInput">
+        <span data-i18n="renamePrompt">Rename member:</span>
+        <input id="renameInput" class="text-input" type="text" maxlength="16" autocomplete="off">
+      </label>
+      <div class="modal-actions rename-actions">
+        <button id="renameCancelBtn" class="soft-btn" type="button" data-i18n="cancelBtn">Cancel</button>
+        <button class="primary-btn" type="submit" data-i18n="saveBtn">Save</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Pass & Play Private Table Modal -->
@@ -1631,7 +1691,7 @@ SOFTWARE.</pre></details>
     <button id="toastUndo" class="toast-undo" type="button" hidden data-i18n="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -2333,6 +2393,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       guideStep3: 'Fairness & Face-Saving: unused backup pledges silently vanish; if anonymous adjustments apply, public receipts hide per-person totals while displaying a zero-error balance stamp.',
       guidePrivacyNote: 'Honest privacy note: when transferring to one host, the host still sees incoming bank transfers. Use Cash Blind-Envelope mode if you prefer total anonymity.',
       moreApps: 'More apps by TaiOne ↗',
+      shareToolBtn: 'Share this tool',
+      copiedToolLink: 'Tool link copied.',
+      renameTitle: 'Rename Member',
+      cancelBtn: 'Cancel',
+      saveBtn: 'Save',
+      emptyReceiptLine: 'No items yet',
       undo: 'Undo',
       fatalReset: 'Reset & Reload',
       emptyItems: 'Add dishes or prices below, or tap Sample to preview.',
@@ -2483,6 +2549,12 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       guideStep3: '防冤大頭與護面子：可設 30% 微調上限與「至少 2 人願補才生效」；含匿名項目時公開版自動隱藏逐人實付並印出零誤差平帳章。',
       guidePrivacyNote: '誠實隱私說明：單一主揪收轉帳時，主揪核對銀行入帳仍會看見實匯金額；若想徹底匿名，可改用「現金盲袋結算」只驗總額。',
       moreApps: '查看 TaiOne 的其他應用程式 ↗',
+      shareToolBtn: '分享這個工具',
+      copiedToolLink: '已複製工具連結。',
+      renameTitle: '修改成員名稱',
+      cancelBtn: '取消',
+      saveBtn: '儲存',
+      emptyReceiptLine: '尚未新增項目',
       undo: '復原',
       fatalReset: '重設並重載',
       emptyItems: '在下方輸入品項金額，或點上方「載入範例」立即體驗。',
@@ -3051,14 +3123,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       nameBtn.type = 'button';
       nameBtn.className = 'chip-name';
       nameBtn.textContent = m.name;
-      nameBtn.onclick = () => {
-        const next = prompt(t.renamePrompt, m.name);
-        if (next && next.trim()) {
-          m.name = next.trim().slice(0, 16);
-          saveState();
-          renderAll();
-        }
-      };
+      nameBtn.onclick = () => openRenameDialog(m);
 
       chip.append(star, nameBtn);
       if (state.members.length > 2) {
@@ -3373,7 +3438,7 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
       });
     }
     if (!lines.children.length) {
-      lines.append(makeReceiptLine(t.subtotal, fmt(0), 'is-soft'));
+      lines.append(makeReceiptLine(t.emptyReceiptLine, '—', 'is-soft'));
     }
 
     // Totals
@@ -3971,6 +4036,31 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
     el('slipContentStage').hidden = false;
   }
 
+  // Rename Member Dialog (replaces native prompt(), R143)
+  let renamingMemberId = '';
+  function openRenameDialog(member) {
+    renamingMemberId = member.id;
+    const inp = el('renameInput');
+    inp.value = member.name;
+    el('renameDialog').showModal();
+    setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  }
+
+  // Share tool helper (R053, clean public URL only)
+  async function shareTool() {
+    const t = T();
+    const url = 'https://peterkuo.github.io/bill-split/';
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: t.appTitle, url });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyToClipboard(url, t.copiedToolLink);
+  }
+
   // Event Wiring
   function wireEvents() {
     el('fatalReset').onclick = () => {
@@ -4001,6 +4091,20 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 
     // Help preferences
     el('help').onclick = () => el('helpDialog').showModal();
+    el('shareToolBtn').onclick = shareTool;
+    el('renameCloseBtn').onclick = () => el('renameDialog').close();
+    el('renameCancelBtn').onclick = () => el('renameDialog').close();
+    el('renameForm').onsubmit = e => {
+      e.preventDefault();
+      const target = state.members.find(x => x.id === renamingMemberId);
+      const next = el('renameInput').value.trim();
+      if (target && next) {
+        target.name = next.slice(0, 16);
+        saveState();
+        renderAll();
+      }
+      el('renameDialog').close();
+    };
     el('currencySelect').value = prefs.currency;
     el('currencySelect').onchange = () => {
       prefs.currency = el('currencySelect').value;

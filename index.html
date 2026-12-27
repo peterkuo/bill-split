@@ -291,6 +291,8 @@
       <button id="close" class="icon-btn" aria-label="Close">×</button>
     </form>
 
+    <button id="shareToolBtn" class="soft-btn full-btn help-share-btn" type="button" data-i18n="shareToolBtn">Share this tool</button>
+
     <div class="pref-block">
       <label class="pref-row" for="language">
         <span data-text="language">Language</span>
@@ -342,17 +344,33 @@
     <p data-text="installApple"></p>
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
-    <p class="more-apps-wrap">
-      <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-i18n="moreApps">More apps by TaiOne ↗</a>
-    </p>
     <!-- /web:install -->
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-i18n="moreApps">More apps by TaiOne ↗</a>
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=bill-split&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
         <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
       </div>
     </footer>
+  </dialog>
+
+  <!-- Rename Member Dialog (replaces native prompt(), R143) -->
+  <dialog id="renameDialog" class="modal-sheet" aria-labelledby="renameTitle">
+    <div class="modal-head">
+      <h2 id="renameTitle" data-i18n="renameTitle">Rename Member</h2>
+      <button id="renameCloseBtn" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <form id="renameForm" class="rename-form" novalidate>
+      <label class="pref-col" for="renameInput">
+        <span data-i18n="renamePrompt">Rename member:</span>
+        <input id="renameInput" class="text-input" type="text" maxlength="16" autocomplete="off">
+      </label>
+      <div class="modal-actions rename-actions">
+        <button id="renameCancelBtn" class="soft-btn" type="button" data-i18n="cancelBtn">Cancel</button>
+        <button class="primary-btn" type="submit" data-i18n="saveBtn">Save</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Pass & Play Private Table Modal -->
