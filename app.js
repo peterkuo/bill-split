@@ -175,6 +175,9 @@
       copyFailed: 'Copy failed — please select text manually.',
       pngSaved: 'Receipt PNG ready.',
       billCleared: 'Bill cleared.',
+      stale: 'Bill changed in another tab. Check the updated bill and retry.',
+      notSaved: 'Not saved. Check browser storage before closing.',
+      oneTab: 'This browser cannot coordinate saves. Use one tab only.',
       restored: 'Restored.',
       demoLoaded: 'Sample dinner loaded.',
       minMembers: 'Keep at least 2 members.',
@@ -331,6 +334,9 @@
       copyFailed: '複製失敗，請手動選取文字。',
       pngSaved: '已產出收據 PNG 圖卡。',
       billCleared: '已清空帳單。',
+      stale: '其他分頁已變更帳單，請核對最新內容再試。',
+      notSaved: '未儲存，請先檢查瀏覽器儲存空間再關閉。',
+      oneTab: '瀏覽器不支援多頁協調，請只使用一個分頁。',
       restored: '已復原剛才的帳單。',
       demoLoaded: '已載入聚餐範例。',
       minMembers: '至少需要 2 位成員。',
@@ -373,7 +379,8 @@
   }
 
   let uidSeq = 1;
-  const nextId = prefix => `${prefix}_${Date.now().toString(36)}_${uidSeq++}`;
+  const tabId = crypto.getRandomValues(new Uint32Array(2)).join('-');
+  const nextId = prefix => `${prefix}_${Date.now().toString(36)}_${tabId}_${uidSeq++}`;
 
   function createDefaultState() {
     const names = T().defaultMembers;
@@ -434,9 +441,83 @@
   let undoSnapshot = null;
   let revealedHostIds = new Set();
 
-  function saveState() {
-    safeSet(STORAGE_STATE, JSON.stringify(state));
+  // Merge just the changes since this tab's last action. Never write back
+  // untouched rows from a stale bill, even after a deletion in another tab.
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let baseline = structuredClone(state);
+  let pending = 0;
+  let unsaved = false;
+
+  function mergeBill(before, after, current, replace) {
+    if (same(before, current)) return after;
+    // Member removal affects sharing, payment and goodwill references.
+    if (replace || !same(before.members, after.members) || !same(before.members, current.members)) return null;
+    for (const key of Object.keys(after)) {
+      if (same(before[key], after[key])) continue;
+      if (!['items', 'payments', 'goodwill'].includes(key)) {
+        if (!same(before[key], current[key]) && !same(current[key], after[key])) return null;
+        current[key] = after[key];
+        continue;
+      }
+      const old = new Map(before[key].map(row => [row.id, row]));
+      const fresh = new Map(current[key].map(row => [row.id, row]));
+      const changed = new Map(after[key].map(row => [row.id, row]));
+      for (const [id, row] of old) {
+        if (same(changed.get(id), row)) continue;
+        if (!same(fresh.get(id), row)) return null;
+        if (changed.has(id)) fresh.set(id, changed.get(id));
+        else fresh.delete(id);
+      }
+      for (const [id, row] of changed) {
+        if (old.has(id)) continue;
+        if (fresh.has(id)) return null;
+        fresh.set(id, row);
+      }
+      current[key] = [...fresh.values()];
+    }
+    return current;
   }
+
+  function refreshBill() {
+    if (pending || unsaved) return;
+    const latest = loadState();
+    if (same(latest, state)) return;
+    state = latest;
+    baseline = structuredClone(state);
+    revealedHostIds.clear();
+    renderAll();
+  }
+
+  function saveState(replace = false) {
+    const before = baseline;
+    const after = structuredClone(state);
+    baseline = after;
+    pending++;
+    const commit = async () => {
+      const merged = mergeBill(before, after, loadState(), replace);
+      if (!merged) {
+        showToast(T().stale);
+        return;
+      }
+      if (!safeSet(STORAGE_STATE, JSON.stringify(merged))) throw new Error('Not saved');
+      unsaved = false;
+      // Allow queued storage events to reach the next lock holder.
+      await new Promise(resolve => setTimeout(resolve, 25));
+    };
+    const request = navigator.locks ? navigator.locks.request(STORAGE_STATE, commit) : commit();
+    return request.catch(() => {
+      unsaved = true;
+      baseline = loadState();
+      showToast(T().notSaved);
+    }).finally(() => {
+      pending--;
+      refreshBill();
+    });
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key === STORAGE_STATE || event.key === null) refreshBill();
+  });
 
   // Expose work-in-progress guard for site.js
   window.isBillEmpty = () => state.items.length === 0 && state.payments.length === 0;
@@ -1788,6 +1869,8 @@
     el('fatalReset').onclick = () => {
       safeRemove(STORAGE_STATE);
       state = createDefaultState();
+      baseline = structuredClone(state);
+      unsaved = false;
       el('fatalBar').hidden = true;
       renderAll();
     };
@@ -1873,7 +1956,7 @@
       state.goodwill = [];
       state.pins = {};
       state.paidMap = {};
-      saveState();
+      saveState(true);
       renderAll();
       showToast(t.demoLoaded);
     };
@@ -2053,15 +2136,16 @@
       state = createDefaultState();
       state.members = keepMembers;
       state.payerId = keepPayer;
-      saveState();
+      const cleared = structuredClone(state);
+      saveState(true);
       renderAll();
       showToast(T().billCleared, {
         durationMs: 4200,
         onUndo: () => {
-          if (!undoSnapshot) return;
+          if (!undoSnapshot || !same(state, cleared)) return showToast(T().stale);
           try {
             state = JSON.parse(undoSnapshot);
-            saveState();
+            saveState(true);
             renderAll();
             showToast(T().restored);
           } catch {}
@@ -2134,4 +2218,5 @@
 
   wireEvents();
   applyTranslations();
+  if (!navigator.locks) showToast(T().oneTab);
 })();
